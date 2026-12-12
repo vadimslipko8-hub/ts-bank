@@ -1,0 +1,183 @@
+name: Build Bank APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Generate Android project
+        run: |
+          set -e
+          test -f index.html || { echo "index.html not found in repo root"; exit 1; }
+          P=android
+          mkdir -p $P/app/src/main/assets $P/app/src/main/java/com/territorysiege/bank $P/app/src/main/res/mipmap-xxxhdpi
+          cp index.html $P/app/src/main/assets/index.html
+          if [ -f icon.dat ]; then
+            cp icon.dat $P/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          elif [ -f icon.png ]; then
+            cp icon.png $P/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          else
+            python3 - <<'PY'
+          import zlib, struct
+          w = h = 192
+          raw = b''.join(b'\x00' + bytes([31,111,63])*w for _ in range(h))
+          def ch(t, d):
+              c = struct.pack('>I', len(d)) + t + d
+              return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+          png = b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
+          open('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png', 'wb').write(png)
+          PY
+          fi
+          cat > $P/settings.gradle <<'EOF'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = 'TerritorySiegeBank'
+          include ':app'
+          EOF
+          cat > $P/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > $P/gradle.properties <<'EOF'
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx3g
+          EOF
+          cat > $P/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.territorysiege.bank'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'com.territorysiege.bank'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode ${{ github.run_number }}
+                  versionName '1.0'
+              }
+              androidResources { noCompress 'html' }
+              buildTypes { release { minifyEnabled false } }
+          }
+          dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
+          EOF
+          cat > $P/app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+                  <application android:label="TS Bank" android:icon="@mipmap/ic_launcher" android:hardwareAccelerated="true" android:allowBackup="true">
+                  <activity android:name=".MainActivity" android:exported="true"
+                      android:windowSoftInputMode="adjustResize"
+                      android:configChanges="orientation|screenSize|keyboardHidden|keyboard|screenLayout|smallestScreenSize|uiMode"
+                      android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+          cat > $P/app/src/main/java/com/territorysiege/bank/MainActivity.java <<'EOF'
+          package com.territorysiege.bank;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebResourceResponse;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import androidx.webkit.WebViewAssetLoader;
+
+          public class MainActivity extends Activity {
+              private WebView wv;
+              private ValueCallback<Uri[]> chooser;
+
+              @Override protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  wv = new WebView(this);
+                  wv.setBackgroundColor(0xFF000000);
+                  setContentView(wv);
+                  final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
+                      .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
+                  WebSettings s = wv.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  wv.setWebViewClient(new WebViewClient() {
+                      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                          Uri u = r.getUrl();
+                          String h = u.getHost();
+                          if (h != null && !h.equals("appassets.androidplatform.net")) {
+                              try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) {}
+                              return true;
+                          }
+                          return false;
+                      }
+                      @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                          return loader.shouldInterceptRequest(r.getUrl());
+                      }
+                  });
+                  wv.setWebChromeClient(new WebChromeClient() {
+                      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                          if (chooser != null) chooser.onReceiveValue(null);
+                          chooser = cb;
+                          try { startActivityForResult(p.createIntent(), 77); }
+                          catch (Exception e) { chooser = null; return false; }
+                          return true;
+                      }
+                  });
+                  wv.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+              }
+
+              @Override protected void onActivityResult(int rq, int rs, Intent d) {
+                  if (rq == 77 && chooser != null) {
+                      chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(rs, d));
+                      chooser = null;
+                  }
+                  super.onActivityResult(rq, rs, d);
+              }
+
+
+              @Override protected void onPause() { super.onPause(); wv.onPause(); }
+              @Override protected void onResume() { super.onResume(); wv.onResume(); }
+              @Override public void onBackPressed() { moveTaskToBack(true); }
+          }
+          EOF
+      - name: Build
+        run: |
+          cd android && gradle --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/TS-Bank.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TSBank-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bank-${{ github.run_number }}
+          name: TS Bank build ${{ github.run_number }}
+          files: android/app/build/outputs/apk/debug/TS-Bank.apk
