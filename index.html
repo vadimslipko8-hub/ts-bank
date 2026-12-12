@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Territory Siege Bank</title>
+<style>
+:root{--bg:#0d1226;--card:#171f3d;--card2:#1f2950;--tx:#e8ecff;--mut:#8f9bcc;--ac:#f5b82e;--red:#e5484d;--grn:#2fc25b;--blu:#2f8cff;--bd:rgba(255,255,255,.12)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:15px}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--tx);background:#0a0f22;border:1.5px solid var(--bd);border-radius:10px;padding:10px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--ac)}
+#login{margin:auto;width:min(92vw,360px);padding:22px;background:var(--card);border:1.5px solid var(--bd);border-radius:18px;display:flex;flex-direction:column;gap:10px}
+#login h1{margin:0 0 4px;font-size:20px;text-align:center;color:var(--ac)}
+#login .err{color:#ff9d9d;font-size:13px;min-height:16px;text-align:center}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:800;background:var(--card2)}
+.btn.p{background:linear-gradient(135deg,#f7c548,#e59a14);color:#2a1a00}
+.btn.r{background:linear-gradient(135deg,#ef5b5f,#c93035);color:#fff}
+.btn.g{background:linear-gradient(135deg,#3ccf69,#22983f);color:#fff}
+.btn.s{padding:7px 10px;font-size:13px}
+.btn:disabled{opacity:.45}
+#app{display:none;flex-direction:column;flex:1;min-height:0}
+#top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--bd)}
+#top h2{flex:1;margin:0;font-size:17px}
+#view{flex:1;overflow:auto;padding:10px 12px 14px;-webkit-overflow-scrolling:touch}
+#nav{display:flex;border-top:1px solid var(--bd);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+#nav button{flex:1;border:0;background:none;padding:11px 2px;font-size:12px;font-weight:800;color:var(--mut);position:relative}
+#nav button.on{color:var(--ac)}
+#nav button i{position:absolute;top:5px;left:calc(50% + 10px);min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font-style:normal;font-size:10px;line-height:17px;padding:0 4px;text-align:center}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{flex:1;padding:9px 4px;border-radius:10px;border:1.5px solid var(--bd);background:var(--card);font-weight:800;font-size:13px;color:var(--mut)}
+.seg button.on{background:var(--ac);color:#2a1a00;border-color:var(--ac)}
+.row{display:flex;align-items:center;gap:10px;padding:9px;margin-bottom:7px;border-radius:12px;background:var(--card);border:1px solid var(--bd)}
+.av{width:42px;height:42px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#fff;overflow:hidden}
+.av.ban{background:#000!important;font-size:0}
+.row .nm{flex:1;min-width:0}.row .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .nm small{color:var(--mut);font-size:12px}
+.sc{font-weight:900;color:var(--ac)}
+.bdg{display:inline-block;vertical-align:-2px;margin-left:4px}
+.x{margin-right:3px}
+.card{padding:11px;margin-bottom:9px;border-radius:14px;background:var(--card);border:1px solid var(--bd)}
+.card h4{margin:0 0 4px;font-size:15px}.mut{color:var(--mut);font-size:12px}
+.rp{padding:7px 0;border-top:1px solid var(--bd);font-size:13px;word-break:break-word}
+.cnt{display:inline-block;background:var(--red);color:#fff;border-radius:9px;padding:1px 8px;font-size:12px;font-weight:900;margin-left:6px}
+.msg{padding:8px 10px;margin-bottom:6px;border-radius:12px;background:var(--card)}.msg p{margin:3px 0;word-break:break-word}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+#sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:none;align-items:flex-end}
+#sheet.on{display:flex}
+#sh{width:100%;max-height:92vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;border:1px solid var(--bd);padding:14px 14px calc(16px + env(safe-area-inset-bottom))}
+#sh h3{margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:8px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--bd);font-size:13px}.kv span:first-child{color:var(--mut)}.kv span:last-child{text-align:right;word-break:break-all}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{padding:8px 11px;border-radius:18px;border:1.5px solid var(--bd);background:var(--card);font-size:13px;font-weight:700}
+.chip.on{background:var(--ac);color:#2a1a00;border-color:var(--ac)}
+.sec{margin-top:14px;padding-top:10px;border-top:2px solid var(--bd)}.sec h5{margin:0 0 6px;font-size:13px;color:var(--ac);text-transform:uppercase;letter-spacing:.5px}
+.two{display:flex;gap:8px}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#000c;border:1px solid var(--bd);padding:10px 16px;border-radius:12px;z-index:99;display:none;max-width:90vw;font-size:14px}
+</style></head><body>
+<div id="login">
+  <h1>Territory Siege Bank</h1>
+  <input id="em" type="email" placeholder="Email адміна" autocomplete="username">
+  <input id="pw" type="password" placeholder="Пароль" autocomplete="current-password">
+  <div class="err" id="lerr"></div>
+  <button class="btn p" id="lgo">Увійти</button>
+</div>
+<div id="app">
+  <div id="top"><h2 id="ttl">Скарги</h2><button class="btn s" id="rfr">Оновити</button><button class="btn s" id="out">Вийти</button></div>
+  <div id="view"></div>
+  <div id="nav"><button data-t="rep" class="on">Скарги<i id="rc" style="display:none"></i></button><button data-t="pl">Гравці</button><button data-t="lb">Таблиця</button><button data-t="ch">Чат</button></div>
+</div>
+<div id="sheet"><div id="sh"></div></div>
+<div id="toast"></div>
+<script>
+(function(){
+const DB = 'https://ts-leaders-default-rtdb.europe-west1.firebasedatabase.app';
+const KEY = 'AIzaSyBE_R2j3Xj1xmH5-suBhw97-114qdh59w4';
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2 = n => ('0'+n).slice(-2);
+const fdt = t => { if(!t) return '-'; const d = new Date(t); return p2(d.getDate())+'.'+p2(d.getMonth()+1)+'.'+d.getFullYear()+' '+p2(d.getHours())+':'+p2(d.getMinutes()); };
+const ago = t => { const s = (Date.now()-t)/1000; if(s<60) return 'щойно'; if(s<3600) return Math.floor(s/60)+' хв тому'; if(s<86400) return Math.floor(s/3600)+' год тому'; return Math.floor(s/86400)+' дн тому'; };
+const left = ms => { const m = Math.ceil(ms/60000); if(m<60) return m+' хв'; if(m<1440) return Math.floor(m/60)+' год '+(m%60)+' хв'; return Math.floor(m/1440)+' дн '+Math.floor((m%1440)/60)+' год'; };
+function toast(t){ const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(()=>el.style.display='none', 2600); }
+const REASONS = [['cheat','Чити'],['abuse','Нецензурна лексика'],['tg','Посилання на телеграм канал'],['avatar','Непристойна аватарка профілю'],['mmr','Накрутка очків ММР']];
+const rtx = r => { const f = REASONS.find(x=>x[0]===r); return f ? f[1] : (r||''); };
+const PRE = [['30 хв',30*60e3],['1 год',3600e3],['1 день',86400e3],['3 дні',3*86400e3],['7 днів',7*86400e3],['30 днів',30*86400e3],['Назавжди',-1]];
+const PERM = 9999999999999;
+const BD = { b:['#2f8cff','Контент мейкер'], g:['#2fc25b','Розробник'] };
+const bdg = k => BD[k] ? '<svg class="bdg" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="'+BD[k][0]+'"/><path d="M4.4 8.3l2.5 2.5 4.8-5" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
+const act = b => !!(b && b.u > Date.now());
+
+// ---------- auth ----------
+const sess = { tok:'', exp:0, email:'' };
+const ld = () => { try{ return JSON.parse(localStorage.getItem('bkSess')||'null'); }catch(e){ return null; } };
+const sv = o => { try{ if(o) localStorage.setItem('bkSess', JSON.stringify(o)); else localStorage.removeItem('bkSess'); }catch(e){} };
+async function signIn(email, pw){
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+KEY, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email, password:pw, returnSecureToken:true }) });
+  const j = await r.json(); if(j.error) throw new Error(j.error.message);
+  sess.tok = j.idToken; sess.exp = Date.now()+(+j.expiresIn||3600)*1000-90000; sess.email = j.email; sv({ rt:j.refreshToken, email:j.email });
+}
+async function token(){
+  if(sess.tok && Date.now()<sess.exp) return sess.tok;
+  const s = ld(); if(!s||!s.rt) throw new Error('no session');
+  const r = await fetch('https://securetoken.googleapis.com/v1/token?key='+KEY, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(s.rt) });
+  const j = await r.json(); if(j.error) throw new Error(j.error.message);
+  sess.tok = j.id_token; sess.exp = Date.now()+(+j.expires_in||3600)*1000-90000; sess.email = s.email; sv({ rt:j.refresh_token||s.rt, email:s.email }); return sess.tok;
+}
+async function db(method, path, body, q){
+  const t = await token();
+  const r = await fetch(DB+path+'.json?auth='+encodeURIComponent(t)+(q?'&'+q:''), { method, body:body===undefined?undefined:JSON.stringify(body) });
+  const tx = await r.text(); let j = null; try{ j = tx ? JSON.parse(tx) : null; }catch(e){}
+  if(!r.ok) throw new Error((j&&j.error)||('HTTP '+r.status)); return j;
+}
+const errTx = m => /INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_CREDENTIAL/.test(m) ? 'Невірний email або пароль' : /TOO_MANY/.test(m) ? 'Забагато спроб, зачекай' : /Permission denied/i.test(m) ? 'Немає доступу: цей email не адмін у правилах' : String(m).slice(0,90);
+
+// ---------- дані ----------
+const D = { users:{}, bans:{}, badges:{}, reports:{}, lb:{rank:{},emp:{},dic:{}}, chat:{} };
+const UI = { tab:'rep', plSub:'a', q:'', lbSub:'rank', repOpen:{} };
+async function loadCore(){
+  const [u,b,d,r] = await Promise.all([db('GET','/users'), db('GET','/bans'), db('GET','/badges'), db('GET','/reports')]);
+  D.users = u||{}; D.bans = b||{}; D.badges = d||{}; D.reports = r||{};
+  const n = new Set(Object.values(D.reports).map(x=>x&&x.tg)).size; const el = $('rc'); el.style.display = n ? 'block' : 'none'; el.textContent = n;
+}
+async function loadLb(){ for(const k of ['rank','emp','dic']) D.lb[k] = (await db('GET','/lb/'+k)) || {}; }
+async function loadChat(){ D.chat = (await db('GET','/chat/world', undefined, 'orderBy=%22%24key%22&limitToLast=100')) || {}; }
+
+// ---------- відображення ----------
+const COL = ['#e0554f','#d98a22','#3aa655','#2f8cc9','#7a5be0','#c24c9a','#2fa3a3'];
+function avHtml(pid, name, banned){
+  let h = 0; for(const ch of String(pid||name)) h = (h*31+ch.charCodeAt(0))|0;
+  return '<div class="av'+(banned?' ban':'')+'" style="background:'+COL[Math.abs(h)%COL.length]+'">'+(banned?'':esc(String(name||'?').trim().charAt(0).toUpperCase()))+'</div>';
+}
+const nameHtml = (pid, name) => (act(D.bans[pid])?'<span class="x">&#128683;</span>':'')+esc(name||'Player')+(act(D.bans[pid])?'':bdg((D.badges[pid]||{}).b));
+function playerOf(pid, fb){ const u = D.users[pid]||{}; return Object.assign({ n:'Player', c:'' }, fb||{}, u, { pid }); }
+function allPlayers(){
+  const m = {}; for(const k in D.users) m[k] = playerOf(k);
+  for(const k in D.bans) if(!m[k]) m[k] = playerOf(k, { n:D.bans[k].n||k, c:D.bans[k].c||'' });
+  return Object.values(m);
+}
+
+function render(){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.t===UI.tab));
+  $('ttl').textContent = { rep:'Скарги', pl:'Гравці', lb:'Таблиця лідерів', ch:'Світовий чат' }[UI.tab];
+  const v = $('view'), st = v.scrollTop;
+  v.innerHTML = ({ rep:vRep, pl:vPl, lb:vLb, ch:vCh })[UI.tab]();
+  v.scrollTop = st;
+}
+function vRep(){
+  const g = {}; for(const id in D.reports){ const r = D.reports[id]; if(!r||!r.tg) continue; (g[r.tg] = g[r.tg]||[]).push(Object.assign({ id }, r)); }
+  const ks = Object.keys(g).sort((a,b)=>g[b].length-g[a].length || Math.max(...g[b].map(x=>x.t|0))-Math.max(...g[a].map(x=>x.t|0)));
+  if(!ks.length) return '<div class="empty">Скарг немає</div>';
+  return ks.map(pid=>{ const L = g[pid].sort((a,b)=>(b.t|0)-(a.t|0)), n = L[0].tn || playerOf(pid).n, open = UI.repOpen[pid], bn = act(D.bans[pid]);
+    return '<div class="card"><h4>'+nameHtml(pid, n)+'<span class="cnt">'+L.length+'</span></h4><div class="mut">ID: '+esc(pid)+' · остання: '+ago(L[0].t)+(bn?' · ЗАБАНЕНИЙ':'')+'</div>'
+      + (open ? L.map(r=>'<div class="rp"><b>'+esc(r.bn||'?')+'</b> <span class="mut">'+fdt(r.t)+'</span>'+(r.m?'<br>'+esc(r.m):'')+'<br><button class="btn s" data-a="delrep" data-id="'+esc(r.id)+'" style="margin-top:4px">Видалити скаргу</button></div>').join('') : '')
+      + '<div class="two" style="margin-top:8px"><button class="btn s" data-a="toggle" data-p="'+esc(pid)+'">'+(open?'Сховати':'Скарги ('+L.length+')')+'</button><button class="btn p s" data-a="pl" data-p="'+esc(pid)+'" data-n="'+esc(n)+'" data-c="'+esc(L[0].tc||'')+'">Профіль / бан</button><button class="btn s" data-a="clr" data-p="'+esc(pid)+'">Прибрати всі</button></div></div>'; }).join('');
+}
+function vPl(){
+  const q = UI.q.trim().toLowerCase();
+  let all = allPlayers(); const ban = all.filter(p=>act(D.bans[p.pid])), okp = all.filter(p=>!act(D.bans[p.pid]));
+  let L = UI.plSub==='a' ? okp : ban;
+  if(q) L = L.filter(p=>(String(p.n)+' '+p.pid+' '+p.c).toLowerCase().includes(q));
+  L = L.slice().sort((a,b)=>UI.plSub==='a' ? (b.s|0)-(a.s|0) : (D.bans[b.pid].t|0)-(D.bans[a.pid].t|0));
+  return '<div class="seg"><button data-a="sub" data-v="a" class="'+(UI.plSub==='a'?'on':'')+'">Активні ('+okp.length+')</button><button data-a="sub" data-v="i" class="'+(UI.plSub==='i'?'on':'')+'">Неактивні ('+ban.length+')</button></div>'
+    + '<input id="srch" placeholder="Пошук: нік, ID, код" value="'+esc(UI.q)+'" style="margin-bottom:10px">'
+    + (L.length ? L.slice(0,300).map(p=>{ const b = D.bans[p.pid], bn = act(b);
+        return '<div class="row" data-a="pl" data-p="'+esc(p.pid)+'">'+avHtml(p.pid,p.n,bn)+'<div class="nm"><b>'+nameHtml(p.pid,p.n)+'</b><small>'+(bn ? 'бан '+(b.u>=PERM?'назавжди':'ще '+left(b.u-Date.now()))+' · '+esc(rtx(b.r)) : 'реєстр. '+fdt(p.t)+' · '+(p.s?ago(p.s):'-'))+'</small></div>'+(bn?'':'<span class="sc">'+((p.x|0))+'</span>')+'</div>'; }).join('') : '<div class="empty">Нікого немає</div>');
+}
+function vLb(){
+  const o = D.lb[UI.lbSub]||{}, L = Object.values(o).filter(x=>x&&x.i).sort((a,b)=>b.s-a.s).slice(0,100);
+  return '<div class="seg">'+[['rank','Рейтинг'],['emp','Імператор'],['dic','Диктатор']].map(x=>'<button data-a="lbs" data-v="'+x[0]+'" class="'+(UI.lbSub===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'
+    + (L.length ? L.map((r,i)=>'<div class="row" data-a="pl" data-p="'+esc(r.i)+'" data-n="'+esc(r.n)+'" data-c="'+esc(r.c||'')+'"><b style="width:26px;text-align:center;color:var(--mut)">'+(i+1)+'</b>'+avHtml(r.i,r.n,act(D.bans[r.i]))+'<div class="nm"><b>'+nameHtml(r.i,r.n)+'</b><small>'+esc(r.i)+'</small></div><span class="sc">'+(r.s|0)+'</span></div>').join('') : '<div class="empty">Порожньо</div>');
+}
+function vCh(){
+  const ks = Object.keys(D.chat).sort().reverse();
+  if(!ks.length) return '<div class="empty">Повідомлень немає</div>';
+  return ks.map(k=>{ const m = D.chat[k]; if(!m) return '';
+    return '<div class="msg"><div class="mut"><b style="color:var(--tx)">'+nameHtml(m.i,m.n)+'</b> · '+fdt(m.t)+'</div><p>'+esc(m.m)+'</p><div class="two"><button class="btn s" data-a="delmsg" data-k="'+esc(k)+'">Видалити</button><button class="btn p s" data-a="pl" data-p="'+esc(m.i)+'" data-n="'+esc(m.n)+'" data-c="'+esc(m.c||'')+'">Профіль / бан</button></div></div>'; }).join('');
+}
+
+// ---------- картка гравця ----------
+const SH = { pid:'', fb:{}, dur:-2, unit:60000, reason:'cheat' };
+function openPl(pid, fb){ SH.pid = pid; SH.fb = fb||{}; SH.dur = 86400e3; SH.reason = 'cheat'; drawSheet(); $('sheet').classList.add('on'); }
+function drawSheet(){
+  const pid = SH.pid, p = playerOf(pid, SH.fb), b = D.bans[pid], bn = act(b), dg = (D.badges[pid]||{}).b||'';
+  const inLb = ['rank','emp','dic'].some(k=>D.lb[k][pid]);
+  let h = '<h3>'+avHtml(pid,p.n,bn)+'<span>'+nameHtml(pid,p.n)+'</span></h3>'
+    + '<div class="kv"><span>ID</span><span>'+esc(pid)+'</span></div><div class="kv"><span>Код</span><span>'+esc(p.c||'-')+'</span></div>'
+    + '<div class="kv"><span>Реєстрація</span><span>'+fdt(p.t)+'</span></div><div class="kv"><span>Був в мережі</span><span>'+(p.s?fdt(p.s)+' ('+ago(p.s)+')':'-')+'</span></div>'
+    + '<div class="kv"><span>Рейтинг / Імп. / Дикт.</span><span>'+(p.x|0)+' / '+(p.e|0)+' / '+(p.d|0)+'</span></div>';
+  if(bn) h += '<div class="sec"><h5>Зараз забанений</h5><div class="kv"><span>Причина</span><span>'+esc(rtx(b.r))+'</span></div><div class="kv"><span>Видано</span><span>'+fdt(b.t)+'</span></div><div class="kv"><span>Спливає</span><span>'+(b.u>=PERM?'ніколи':fdt(b.u)+' (ще '+left(b.u-Date.now())+')')+'</span></div><button class="btn g" data-a="unban" style="width:100%;margin-top:10px">Розбанити</button></div>';
+  h += '<div class="sec"><h5>'+(bn?'Змінити бан':'Забанити')+'</h5><div class="mut">Час бану</div><div class="chips">'
+    + PRE.map(x=>'<button class="chip'+(SH.dur===(x[1]<0?PERM:x[1])?' on':'')+'" data-a="dur" data-v="'+x[1]+'">'+x[0]+'</button>').join('')+'</div>'
+    + '<div class="two"><input id="dn" type="number" min="1" inputmode="numeric" placeholder="свій час" style="flex:1"><select id="du" style="flex:1"><option value="60000">хвилин</option><option value="3600000">годин</option><option value="86400000">днів</option></select></div>'
+    + '<div class="mut" style="margin-top:10px">За що</div><div class="chips">'+REASONS.map(x=>'<button class="chip'+(SH.reason===x[0]?' on':'')+'" data-a="rs" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'<button class="chip'+(SH.reason==='_c'?' on':'')+'" data-a="rs" data-v="_c">Інше</button></div>'
+    + (SH.reason==='_c' ? '<input id="rc2" maxlength="100" placeholder="Своя причина">' : '')
+    + '<button class="btn r" data-a="ban" style="width:100%;margin-top:12px">'+(bn?'Оновити бан':'Забанити')+'</button></div>'
+    + '<div class="sec"><h5>Галочка біля ніка</h5><div class="two"><button class="btn s'+(!dg?' p':'')+'" data-a="bd" data-v="" style="flex:1">Без</button><button class="btn s'+(dg==='b'?' p':'')+'" data-a="bd" data-v="b" style="flex:1">'+bdg('b')+' Контент мейкер</button><button class="btn s'+(dg==='g'?' p':'')+'" data-a="bd" data-v="g" style="flex:1">'+bdg('g')+' Розробник</button></div></div>'
+    + (inLb ? '<div class="sec"><button class="btn s" data-a="lbdel" style="width:100%">Видалити з таблиці лідерів</button></div>' : '')
+    + '<button class="btn" data-a="close" style="width:100%;margin-top:14px">Закрити</button>';
+  $('sh').innerHTML = h;
+}
+
+// ---------- дії ----------
+async function guard(fn){ try{ await fn(); }catch(e){ toast('Помилка: '+errTx(e.message||e)); } }
+async function doBan(){
+  const p = playerOf(SH.pid, SH.fb); let dur = SH.dur; const dn = +($('dn')||{}).value;
+  if(dn>0) dur = dn*(+$('du').value);
+  let r = SH.reason; if(r==='_c'){ r = ($('rc2').value||'').trim(); if(!r){ toast('Напиши причину'); return; } }
+  const u = dur>=PERM ? PERM : Date.now()+dur;
+  const rec = { u, r, t:Date.now(), n:String(p.n||'').slice(0,24), c:p.c||'', by:sess.email };
+  await db('PUT','/bans/'+SH.pid, rec); D.bans[SH.pid] = rec; toast('Забанено'); drawSheet(); render();
+}
+async function doUnban(){ await db('DELETE','/bans/'+SH.pid); delete D.bans[SH.pid]; toast('Розбанено'); drawSheet(); render(); }
+async function doBadge(v){
+  const p = playerOf(SH.pid, SH.fb);
+  if(!v){ await db('DELETE','/badges/'+SH.pid); delete D.badges[SH.pid]; }
+  else { const rec = { b:v, c:p.c||'', n:String(p.n||'').slice(0,24), t:Date.now() }; await db('PUT','/badges/'+SH.pid, rec); D.badges[SH.pid] = rec; }
+  toast('Готово'); drawSheet(); render();
+}
+async function lbDel(){ for(const k of ['rank','emp','dic']) if(D.lb[k][SH.pid]){ await db('DELETE','/lb/'+k+'/'+SH.pid); delete D.lb[k][SH.pid]; } toast('Видалено з таблиці'); drawSheet(); render(); }
+
+document.addEventListener('click', e=>{
+  const t = e.target.closest('[data-a]'); if(!t){ if(e.target===$('sheet')) $('sheet').classList.remove('on'); return; }
+  const a = t.dataset.a, d = t.dataset;
+  if(t.tagName!=='BUTTON' && e.target.closest('button') && e.target.closest('button')!==t) return;
+  if(a==='pl') openPl(d.p, { n:d.n, c:d.c });
+  else if(a==='sub'){ UI.plSub = d.v; render(); }
+  else if(a==='lbs'){ UI.lbSub = d.v; render(); }
+  else if(a==='toggle'){ UI.repOpen[d.p] = !UI.repOpen[d.p]; render(); }
+  else if(a==='delrep') guard(async()=>{ await db('DELETE','/reports/'+d.id); delete D.reports[d.id]; await loadCore(); render(); });
+  else if(a==='clr'){ if(!confirm('Прибрати всі скарги на цього гравця?')) return; guard(async()=>{ for(const id of Object.keys(D.reports)) if(D.reports[id]&&D.reports[id].tg===d.p){ await db('DELETE','/reports/'+id); delete D.reports[id]; } await loadCore(); render(); }); }
+  else if(a==='delmsg') guard(async()=>{ await db('DELETE','/chat/world/'+d.k); delete D.chat[d.k]; render(); });
+  else if(a==='dur'){ SH.dur = +d.v<0 ? PERM : +d.v; const n = $('dn'); if(n) n.value=''; keepForm(); }
+  else if(a==='rs'){ SH.reason = d.v; keepForm(); }
+  else if(a==='ban') guard(doBan);
+  else if(a==='unban') guard(doUnban);
+  else if(a==='bd') guard(()=>doBadge(d.v));
+  else if(a==='lbdel') guard(lbDel);
+  else if(a==='close') $('sheet').classList.remove('on');
+});
+function keepForm(){ const dn = ($('dn')||{}).value, du = ($('du')||{}).value, rc = ($('rc2')||{}).value; drawSheet(); if(dn&&$('dn')){ $('dn').value = dn; SH.dur = -2; } if(du&&$('du')) $('du').value = du; if(rc&&$('rc2')) $('rc2').value = rc; }
+document.addEventListener('input', e=>{ if(e.target.id==='srch'){ UI.q = e.target.value; const pos = e.target.selectionStart; render(); const s = $('srch'); if(s){ s.focus(); try{ s.setSelectionRange(pos,pos); }catch(_){} } } });
+
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click', ()=>{ UI.tab = b.dataset.t; render(); refresh(false); }));
+async function refresh(force){
+  await guard(async()=>{
+    if(UI.tab==='lb') await loadLb(); else if(UI.tab==='ch') await loadChat();
+    if(force || UI.tab==='rep' || UI.tab==='pl') await loadCore(); else if(!Object.keys(D.users).length) await loadCore();
+    render();
+  });
+}
+$('rfr').onclick = ()=>refresh(true);
+$('out').onclick = ()=>{ sv(null); sess.tok = ''; location.reload(); };
+setInterval(()=>{ if(!document.hidden && $('app').style.display==='flex' && !$('sheet').classList.contains('on')) refresh(false); }, 30000);
+
+async function enter(){
+  $('login').style.display = 'none'; $('app').style.display = 'flex';
+  try{ await loadCore(); await loadLb(); }catch(e){ toast('Помилка: '+errTx(e.message)); }
+  render();
+}
+$('lgo').onclick = async ()=>{
+  $('lerr').textContent = ''; $('lgo').disabled = true;
+  try{ await signIn($('em').value.trim(), $('pw').value); await db('GET','/reports', undefined, 'shallow=true'); await enter(); }
+  catch(e){ $('lerr').textContent = errTx(e.message); sv(null); sess.tok = ''; }
+  $('lgo').disabled = false;
+};
+$('pw').addEventListener('keydown', e=>{ if(e.key==='Enter') $('lgo').click(); });
+(async()=>{ const s = ld(); if(s&&s.rt){ try{ await token(); await db('GET','/reports', undefined, 'shallow=true'); await enter(); }catch(e){ sv(null); } } })();
+})();
+</script></body></html>
